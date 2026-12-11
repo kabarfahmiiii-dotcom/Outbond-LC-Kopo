@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rekap Pengambilan Barang</title>
+<style>
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  body{margin:0;background:#f1f3f1;padding:16px;color:#222}
+  .card{max-width:720px;margin:auto;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.08)}
+  .head{background:#1a5c3a;color:#fff;padding:18px 20px}
+  .head h1{margin:0;font-size:20px}
+  .head p{margin:4px 0 0;opacity:.85;font-size:13px}
+  .body{padding:16px 20px 22px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  label{font-size:12px;font-weight:700;color:#555;display:block;margin-bottom:5px}
+  input[type="text"],input[type="date"],input[type="number"]{width:100%;padding:10px 11px;border:1.5px solid #ddd;border-radius:9px;font-size:14px}
+  .search{margin:14px 0 8px}
+  .cat{margin-top:18px}
+  .cat h2{font-size:14px;margin:0 0 8px;background:#e8f0ea;color:#1a5c3a;padding:8px 10px;border-radius:8px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{ text-align:left;font-size:11px;color:#777;padding:6px 4px;border-bottom:1px solid #eee}
+  td{padding:7px 4px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+  td.qty{width:86px}
+  td.qty input{padding:8px 6px;text-align:center}
+  .satuan{font-size:12px;color:#888}
+  .check{display:flex;gap:6px;align-items:center;font-size:12px;color:#555;margin-top:10px}
+  .btn{width:100%;border:0;padding:14px;border-radius:11px;font-size:15px;font-weight:800;cursor:pointer;margin-top:10px}
+  .btn-wa{background:#25D366;color:#fff}
+  .btn-copy{background:#222;color:#fff}
+  .btn-reset{background:#eee;color:#333}
+  .hint{font-size:12px;color:#777;text-align:center;margin-top:10px;line-height:1.5}
+  #preview{white-space:pre-wrap;background:#f8f8f8;border:1px dashed #ccc;padding:12px;border-radius:10px;font-size:13px;line-height:1.5;margin-top:12px;display:none}
+  @media(max-width:520px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="head">
+    <h1>📦 Rekap Pengambilan Barang</h1>
+    <p>Little Contrast — Format Request Order / WA</p>
+  </div>
+  <div class="body">
+    <div class="row">
+      <div><label>Tanggal</label><input type="date" id="tanggal"></div>
+      <div><label>Diambil Oleh</label><input type="text" id="nama" placeholder="Nama pengambil..."></div>
+    </div>
+    <div class="row">
+      <div><label>Cabang / Tujuan</label><input type="text" id="cabang" placeholder="cth: Little Contrast" value="Little Contrast"></div>
+      <div><label>No. WA Tujuan (62...)</label><input type="text" id="wa" placeholder="62812xxxxxxx"></div>
+    </div>
+
+    <div class="search"><label>Cari Barang</label><input type="text" id="cari" placeholder="Ketik nama barang... cth: stiker, cup, susu"></div>
+
+    <label class="check"><input type="checkbox" id="onlyFilled" checked> Hanya tampilkan / kirim yang jumlahnya diisi (>0)</label>
+
+    <div id="list"></div>
+
+    <button class="btn btn-wa" onclick="kirimWA()">🟢 Kirim via WhatsApp</button>
+    <button class="btn btn-copy" onclick="salin()">📋 Salin Teks WA</button>
+    <button class="btn btn-reset" onclick="resetAll()">↺ Reset ke Data Foto</button>
+
+    <div id="preview"></div>
+    <p class="hint">Cara pakai: Ubah jumlah sesuai yang diambil.<br>Item yang jumlahnya 0 / kosong otomatis tidak ikut terkirim ke WA.<br>Untuk item Roll / dll, isi angka saja, satuan sudah otomatis.</p>
+  </div>
+</div>
+
+<script>
+const DATA = [
+ {cat:"🧪 BAHAN BAKU - SIRUP & BUBUK", items:[
+  ["Beans","kg",2],["Brownee syrup","liter",2],["Butterscotch syrup","kg",14],
+  ["Chocolate powder","kg",1],["Cinnamon syrup","liter",1],["Earlgrey milk tea syrup","liter",2],
+  ["Earlgrey syrup","liter",4],["Honey syrup","liter",2],["Matcha powder","kg",0],
+  ["Peanut Butter syrup","kg",3],["Citrus Cola Syrup","kg",0],["Cream Cheese Powder","kg",0],
+  ["Creamer","bungkus",13],["Palm Suiker","kg",0],["Cinnamon powder","botol",0],
+ ]},
+ {cat:"🥛 SUSU & CAIRAN", items:[
+  ["Lemon Juice","botol",2],["Hazelnut Syrup","botol",1],["Apple juice","botol",2],
+  ["Fresh milk","kotak",24],["Diamond UHT milk","liter",0],["Oatmilk","liter",4],
+  ["Glico Almond Milk","liter",7],["Galon 19 liter","pcs",4],
+ ]},
+ {cat:"🥤 PACKAGING - CUP & PLASTIK", items:[
+  ["Cup reguler","pcs",425],["Cup upsize","pcs",250],["Cup 290","pcs",100],["Tutup Cup 290","pcs",100],
+  ["Plastik S","pcs",100],["Plastik M","pcs",200],["Plastik L","pcs",0],
+  ["Plastik es Large","pak",1],["Plastik es Small","pak",0],
+  ["Botol liter","pcs",0],["Kardus 12","pcs",7],["Tray cup 2","pcs",100],["Tray cup 4","pcs",100],
+  ["Thermal paper","pak",0],["Tissue","pak",1],["Trash Bag","pak",0],
+ ]},
+ {cat:"🏷️ STIKER LITER", items:[
+  ["Stiker liter Bergamot & Apple","pcs",50],["Stiker liter Earlgrey Milk Tea","pcs",50],
+  ["Stiker liter Hazel & Lemon","pcs",0],["Stiker liter Kopi Earlgrey (KEG)","pcs",0],
+  ["Stiker liter Kopsus Cinnamon","pcs",50],["Stiker liter Kopsus Earlgrey (SEG)","pcs",0],
+  ["Stiker liter Kopsus Little Contrast","pcs",0],["Stiker liter LC Kick","pcs",0],
+ ]},
+ {cat:"🏷️ STIKER CUP", items:[
+  ["Stiker cup NNUTS","lembar",0],["Stiker cup Glico Almond Free","lembar",0],
+  ["Stiker cup Apple Pie Latte","lembar",0],["Stiker cup Bergamot & Apple","lembar",0],
+  ["Stiker cup Black","lembar",0],["Stiker cup Cappucino","lembar",0],
+  ["Stiker cup Chocolate","lembar",0],["Stiker cup Citrus Cola","lembar",0],
+  ["Stiker cup Earlgrey Milk Tea","lembar",0],["Stiker cup Hazel & Lemon","lembar",0],
+  ["Stiker cup Honey Latte","lembar",126],["Stiker cup Kopi Earlgrey (KEG)","lembar",126],
+  ["Stiker cup Kopsus Brownee","lembar",0],["Stiker cup Kopsus Cinnamon","lembar",126],
+  ["Stiker cup Kopsus Earlgrey (SEG)","lembar",0],["Stiker cup Kopsus Little Contrast","lembar",0],
+  ["Stiker cup Kopsus LC Kick","lembar",0],["Stiker cup Latte","lembar",0],["Stiker cup Matcha","lembar",0],
+ ]},
+ {cat:"🧹 OPERASIONAL", items:[
+  ["Baterai AAA","pak",1],["Cable ties","pak",0],["Caffeto","jar",0],
+  ["Hand sanitizer","kompan",0],["Kartu nama","pcs",300],["Lakban 1 inch","pak",2],
+  ["Lakban Hijau","roll",1],["Sabun cuci piring","kompan",1],["Sabun cuci tangan","kompan",0],
+ ]},
+];
+
+let state = {};
+DATA.forEach((g,gi)=>g.items.forEach((it,ii)=>{ state[gi+'-'+ii]=it[2]; }));
+
+function render(){
+  const q = document.getElementById('cari').value.toLowerCase();
+  const only = document.getElementById('onlyFilled').checked;
+  let html='';
+  DATA.forEach((g,gi)=>{
+    let rows='';
+    g.items.forEach((it,ii)=>{
+      const key=gi+'-'+ii; const val=state[key]||0;
+      if(q && !it[0].toLowerCase().includes(q)) return;
+      if(only && document.getElementById('cari').value=='' && val<=0) return;
+      rows+=`<tr><td>${it[0]}<div class="satuan">${it[1]}</div></td><td class="qty"><input type="number" min="0" value="${val}" oninput="state['${key}']=parseFloat(this.value)||0; updatePreview()"></td></tr>`;
+    });
+    if(rows) html+=`<div class="cat"><h2>${g.cat}</h2><table><tr><th>Nama</th><th>Jumlah</th></tr>${rows}</table></div>`;
+  });
+  document.getElementById('list').innerHTML = html || '<p style="text-align:center;color:#888">Tidak ada barang yang cocok.</p>';
+  updatePreview();
+}
+function fmtTanggal(){
+  const v=document.getElementById('tanggal').value;
+  if(!v) return new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+  return new Date(v+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+}
+function buildText(){
+  const nama=document.getElementById('nama').value.trim()||'-';
+  const cabang=document.getElementById('cabang').value.trim()||'-';
+  let t=`*REKAP PENGAMBILAN BARANG*\n`;
+  t+=`Tanggal : ${fmtTanggal()}\n`;
+  t+=`Cabang : ${cabang}\n`;
+  t+=`Diambil oleh : ${nama}\n`;
+  t+=`--------------------------------\n`;
+  DATA.forEach(g=>{
+    let lines=[];
+    g.items.forEach((it,ii)=>{
+      const v=state[g.items.indexOf(it) ? '' : ''] // placeholder
+    });
+    // build per category correctly
+  });
+  // rebuild cleanly
+  t=`*REKAP PENGAMBILAN BARANG*\nTanggal : ${fmtTanggal()}\nCabang : ${cabang}\nDiambil oleh : ${nama}\n--------------------------------\n`;
+  DATA.forEach(g=>{
+    let chunk=[];
+    g.items.forEach((it,ii)=>{
+      const key=DATA.indexOf(g)+'-'+ii;
+      const v=state[key]||0;
+      if(v>0) chunk.push(`• ${it[0]} — ${v} ${it[1]}`);
+    });
+    if(chunk.length){ t+=`\n*${g.cat}*\n`+chunk.join('\n')+'\n'; }
+  });
+  t+=`\n--------------------------------\nMohon dicek & dikonfirmasi. Terima kasih 🙏`;
+  return t;
+}
+function updatePreview(){
+  const txt=buildText();
+  const p=document.getElementById('preview'); p.style.display='block'; p.textContent=txt;
+}
+function kirimWA(){
+  const no=document.getElementById('wa').value.trim();
+  const txt=buildText();
+  if(!no){ alert('Isi No. WA tujuan dulu (format 62812...)'); return; }
+  window.open('https://wa.me/'+no+'?text='+encodeURIComponent(txt),'_blank');
+}
+function salin(){
+  navigator.clipboard.writeText(buildText()).then(()=>alert('Teks WA tersalin! Tinggal paste di WA.'));
+}
+function resetAll(){
+  DATA.forEach((g,gi)=>g.items.forEach((it,ii)=>{ state[gi+'-'+ii]=it[2]; }));
+  render();
+}
+document.getElementById('tanggal').valueAsDate=new Date();
+document.getElementById('cari').addEventListener('input',render);
+document.getElementById('onlyFilled').addEventListener('change',render);
+render();
+</script>
+</body>
+</html>
