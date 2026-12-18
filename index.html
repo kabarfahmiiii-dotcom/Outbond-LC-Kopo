@@ -56,16 +56,16 @@
       <h2>🥛 Kalkulator DFM (Diamond Fresh Milk)</h2>
       <div class="rumus">Outbound DFM = Stok Kemarin + Barang Masuk - Sisa Stok Sekarang<br>Sisa Stok Sekarang = Belakang + Depan</div>
       <div class="row3">
-        <div><label>Stok Kemarin</label><input type="number" id="dfmKemarin" value="0" min="0" step="any" oninput="hitungDFM()"></div>
-        <div><label>Barang Masuk</label><input type="number" id="dfmMasuk" value="0" min="0" step="any" oninput="hitungDFM()"></div>
-        <div><label>Sisa Sekarang (total)</label><input type="number" id="dfmSisa" value="0" readonly></div>
+        <div><label>Stok Kemarin</label><input type="number" id="dfmKemarin" value="" placeholder="0" min="0" step="any" oninput="hitungDFM()"></div>
+        <div><label>Barang Masuk</label><input type="number" id="dfmMasuk" value="" placeholder="0" min="0" step="any" oninput="hitungDFM()"></div>
+        <div><label>Sisa Sekarang (total)</label><input type="number" id="dfmSisa" value="" placeholder="0" readonly></div>
       </div>
       <div class="row">
-        <div><label>Sisa Belakang</label><input type="number" id="susuBelakang" value="0" min="0" step="any" oninput="hitungDFM()"></div>
-        <div><label>Sisa Depan</label><input type="number" id="susuDepan" value="0" min="0" step="any" oninput="hitungDFM()"></div>
+        <div><label>Sisa Belakang</label><input type="number" id="susuBelakang" value="" placeholder="0" min="0" step="any" oninput="hitungDFM()"></div>
+        <div><label>Sisa Depan</label><input type="number" id="susuDepan" value="" placeholder="0" min="0" step="any" oninput="hitungDFM()"></div>
       </div>
       <label>Outbound DFM (otomatis ke Fresh milk)</label>
-      <input type="number" id="dfmOutbound" value="0" readonly>
+      <input type="number" id="dfmOutbound" value="" placeholder="0" readonly>
       <div class="warn" id="dfmWarn">⚠️ Hasilnya minus, cek lagi stok kemarin / barang masuk / sisa stoknya.</div>
     </div>
 
@@ -82,10 +82,10 @@
 
     <button class="btn btn-wa" onclick="kirimWA()">🟢 Kirim via WhatsApp</button>
     <button class="btn btn-copy" onclick="salin()">📋 Salin Teks WA</button>
-    <button class="btn btn-reset" onclick="resetAll()">↺ Reset ke 0</button>
+    <button class="btn btn-reset" onclick="resetAll()">↺ Reset (Kosongkan)</button>
 
     <div id="preview"></div>
-    <p class="hint">Cara pakai: Ubah jumlah sesuai yang diambil.<br>Item yang jumlahnya 0 / kosong otomatis tidak ikut terkirim ke WA.</p>
+    <p class="hint">Cara pakai: Ubah jumlah sesuai yang diambil.<br>Item yang kosong otomatis tidak ikut terkirim ke WA.</p>
   </div>
 </div>
 
@@ -122,7 +122,6 @@ const DATA = [
   ["Lakban Hijau","roll"],["Sabun cuci piring","kompan"],["Sabun cuci tangan","kompan"]
 ];
 
-// Urutkan A-Z berdasarkan nama barang
 DATA.sort((a,b) => a[0].localeCompare(b[0], 'id', {sensitivity:'base', numeric:true}));
 
 let state = new Array(DATA.length).fill(0);
@@ -131,17 +130,18 @@ const $ = id => document.getElementById(id);
 const bersih = n => Math.round((parseFloat(n) || 0) * 100) / 100;
 const num = id => Math.max(0, bersih($(id).value));
 const fmt = n => String(bersih(n));
+const fmtKosong = n => bersih(n) === 0 ? '' : fmt(n);
 
 function hitungDFM(){
   const sisa = bersih(num('susuBelakang') + num('susuDepan'));
   const outbound = bersih(num('dfmKemarin') + num('dfmMasuk') - sisa);
-  $('dfmSisa').value = fmt(sisa);
-  $('dfmOutbound').value = fmt(outbound);
+  $('dfmSisa').value = fmtKosong(sisa);
+  $('dfmOutbound').value = fmtKosong(outbound);
   $('dfmOutbound').classList.toggle('error', outbound < 0);
   $('dfmWarn').style.display = outbound < 0 ? 'block' : 'none';
   state[DFM_INDEX] = outbound > 0 ? outbound : 0;
   const input = $('qty-' + DFM_INDEX);
-  if(input) input.value = fmt(state[DFM_INDEX]);
+  if(input) input.value = fmtKosong(state[DFM_INDEX]);
   updatePreview();
 }
 
@@ -159,7 +159,7 @@ function render(){
     if(q && !it[0].toLowerCase().includes(q)) return;
     if(only && val <= 0) return;
     const readonly = i === DFM_INDEX ? 'readonly title="Dihitung dari Kalkulator DFM"' : '';
-    rows += `<tr><td>${it[0]}<div class="satuan">${it[1]}</div></td><td class="qty"><input id="qty-${i}" type="number" min="0" step="any" value="${fmt(val)}" ${readonly} oninput="setQty(${i}, this.value)"></td></tr>`;
+    rows += `<tr><td>${it[0]}<div class="satuan">${it[1]}</div></td><td class="qty"><input id="qty-${i}" type="number" min="0" step="any" value="${fmtKosong(val)}" placeholder="0" ${readonly} oninput="setQty(${i}, this.value)"></td></tr>`;
   });
   $('list').innerHTML = rows
     ? `<table><tr><th>Nama</th><th>Jumlah</th></tr>${rows}</table>`
@@ -240,7 +240,7 @@ async function salin(){
 
 function resetAll(){
   state = new Array(DATA.length).fill(0);
-  ['dfmKemarin','dfmMasuk','susuBelakang','susuDepan'].forEach(id => $(id).value = 0);
+  ['dfmKemarin','dfmMasuk','susuBelakang','susuDepan'].forEach(id => $(id).value = '');
   $('spoil').value = '';
   $('cari').value = '';
   $('onlyFilled').checked = false;
@@ -255,4 +255,4 @@ render();
 hitungDFM();
 </script>
 </body>
-     </html>
+</html>
