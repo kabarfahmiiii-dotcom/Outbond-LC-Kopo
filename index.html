@@ -32,6 +32,7 @@
   .btn-wa{background:#25D366;color:#fff}
   .btn-copy{background:#222;color:#fff}
   .btn-reset{background:#eee;color:#333}
+  .hint{font-size:12px;color:#777;text-align:center;margin-top:10px;line-height:1.5}
   #preview{white-space:pre-wrap;background:#f8f8f8;border:1px dashed #ccc;padding:12px;border-radius:10px;font-size:13px;line-height:1.5;margin-top:12px}
   @media(max-width:520px){.row,.row3{grid-template-columns:1fr}}
 </style>
@@ -40,11 +41,15 @@
 <div class="card">
   <div class="head">
     <h1>📦 Rekap Pengambilan Barang</h1>
-    <p>Little Contrast - Recap Outbound</p>
+    <p>Little Contrast — Format Request Order / WA</p>
   </div>
   <div class="body">
     <div class="row">
       <div><label>Tanggal</label><input type="date" id="tanggal" onchange="updatePreview()"></div>
+      <div><label>Diambil Oleh</label><input type="text" id="nama" placeholder="Nama pengambil..."></div>
+    </div>
+    <div class="row">
+      <div><label>Cabang / Tujuan</label><input type="text" id="cabang" placeholder="cth: Little Contrast" value="Little Contrast"></div>
       <div><label>No. WA Tujuan (62...)</label><input type="text" id="wa" placeholder="62812xxxxxxx"></div>
     </div>
 
@@ -52,7 +57,7 @@
       <h2>🥛 Kalkulator DFM (Diamond Fresh Milk)</h2>
       <div class="rumus">Outbound DFM = Stok Kemarin + Barang Masuk - Sisa Stok Sekarang<br>Sisa Stok Sekarang = Belakang + Depan</div>
       <div class="row3">
-        <div><label>Stok Kemarin</label><input type="number" id="dfmKemarin" value="54" min="0" oninput="hitungDFM()"></div>
+        <div><label>Stok Kemarin</label><input type="number" id="dfmKemarin" value="64" min="0" oninput="hitungDFM()"></div>
         <div><label>Barang Masuk</label><input type="number" id="dfmMasuk" value="0" min="0" oninput="hitungDFM()"></div>
         <div><label>Sisa Sekarang (total)</label><input type="number" id="dfmSisa" value="40" readonly></div>
       </div>
@@ -60,12 +65,13 @@
         <div><label>Sisa Belakang</label><input type="number" id="susuBelakang" value="24" min="0" oninput="hitungDFM()"></div>
         <div><label>Sisa Depan</label><input type="number" id="susuDepan" value="16" min="0" oninput="hitungDFM()"></div>
       </div>
-      <label>Outbound DFM (otomatis masuk ke Recap)</label>
-      <input type="number" id="dfmOutbound" value="14" readonly>
+      <label>Outbound DFM (otomatis ke Fresh milk)</label>
+      <input type="number" id="dfmOutbound" value="24" readonly>
     </div>
 
-    <div class="search"><label>Cari Barang</label><input type="text" id="cari" placeholder="Ketik nama barang... cth: Beans, Cup Reg, DFM"></div>
-    <label class="check"><input type="checkbox" id="onlyFilled" checked> Hanya tampilkan yang jumlahnya diisi (&gt;0)</label>
+    <div class="search"><label>Cari Barang</label><input type="text" id="cari" placeholder="Ketik nama barang... cth: stiker, cup, susu"></div>
+
+    <label class="check"><input type="checkbox" id="onlyFilled" checked> Hanya tampilkan / kirim yang jumlahnya diisi (>0)</label>
 
     <div id="list"></div>
 
@@ -79,48 +85,48 @@
 
     <button class="btn btn-wa" onclick="kirimWA()">🟢 Kirim via WhatsApp</button>
     <button class="btn btn-copy" onclick="salin()">📋 Salin Teks WA</button>
-    <button class="btn btn-reset" onclick="resetAll()">↺ Reset</button>
+    <button class="btn btn-reset" onclick="resetAll()">↺ Reset ke Data Foto</button>
 
     <div id="preview"></div>
+    <p class="hint">Cara pakai: Ubah jumlah sesuai yang diambil.<br>Item yang jumlahnya 0 / kosong otomatis tidak ikut terkirim ke WA.<br>Untuk item Roll / dll, isi angka saja, satuan sudah otomatis.</p>
   </div>
 </div>
 
 <script>
 const DATA = [
-  ["Beans","kg",1],["Brownee","liter",0],["BTS","kg",3],
-  ["Chocolate Powder","kg",0],["Cinnamon Syrup","liter",0],["EGMT","liter",1],
-  ["EGS","liter",1],["Honey","liter",0],["Matcha Powder","kg",0],
-  ["Peanut Butter","kg",0],["Citrus Cola","kg",0],["Cream Cheese Powder","kg",0],
-  ["Creamer","bungkus",2],["Palm Suiker","kg",1],["Cinnamon Powder","botol",0],
-  ["Lemon","botol",1],["Hazel","botol",1],["Apple Juice","botol",0],
-  ["DFM","kotak",14],["Diamond UHT","liter",0],["Oat","liter",0],
-  ["Glico Almond","liter",0],["Galon","pcs",0],
-  ["Cup Reg","pcs",100],["Cup Up","pcs",0],["Cup 290","pcs",0],["Tutup Cup 290","pcs",0],
-  ["Plastik S","pcs",0],["Plastik M","pcs",0],["Plastik L","pcs",0],
-  ["Plastik Es Large","pak",0],["Plastik Es Small","pak",0],
-  ["Botol Liter","pcs",0],["Kardus 12","pcs",0],["Tray 2","pcs",25],["Tray 4","pcs",0],
-  ["Thermal Paper","pak",0],["Tissue","pak",0],["Trash Bag","pak",0],
-  ["Stiker Liter Bergamot & Apple","pcs",0],["Stiker Liter Earlgrey Milk Tea","pcs",0],
-  ["Stiker Liter Hazel & Lemon","pcs",0],["Stiker Liter KEG","pcs",0],
-  ["Stiker Liter Kopsus Cinnamon","pcs",0],["Stiker Liter SEG","pcs",0],
-  ["Stiker Liter Kopsus Little Contrast","pcs",0],["Stiker Liter LC Kick","pcs",0],
-  ["Stiker Cup NNUTS","lembar",0],["Stiker Cup Glico Almond Free","lembar",0],
-  ["Stiker Cup Apple Pie Latte","lembar",0],["Stiker Cup Bergamot & Apple","lembar",0],
-  ["Stiker Cup Black","lembar",0],["Stiker Cup Cappucino","lembar",0],
-  ["Stiker Cup Chocolate","lembar",0],["Stiker Cup Citrus Cola","lembar",0],
-  ["Stiker Cup Earlgrey Milk Tea","lembar",0],["Stiker Cup Hazel & Lemon","lembar",0],
-  ["Stiker Cup Honey Latte","lembar",0],["Stiker Cup KEG","lembar",0],
-  ["Stiker Cup Kopsus Brownee","lembar",0],["Stiker Cup Kopsus Cinnamon","lembar",0],
-  ["Stiker Cup SEG","lembar",0],["Stiker Cup Kopsus Little Contrast","lembar",0],
-  ["Stiker Cup LC Kick","lembar",0],["Stiker Cup Latte","lembar",0],["Stiker Cup Matcha","lembar",0],
-  ["Baterai AAA","pak",0],["Cable Ties","pak",0],["Caffeto","jar",0],
-  ["Hand Sanitizer","kompan",0],["Kartu Nama","pcs",0],["Lakban 1 Inch","pak",0],
-  ["Lakban Hijau","roll",0],["Sabun Cuci Piring","kompan",0],["Sabun Cuci Tangan","kompan",0],
-  ["Koka","",0]
+  ["Beans","kg",2],["Brownee syrup","liter",2],["Butterscotch syrup","kg",14],
+  ["Chocolate powder","kg",1],["Cinnamon syrup","liter",1],["Earlgrey milk tea syrup","liter",2],
+  ["Earlgrey syrup","liter",4],["Honey syrup","liter",2],["Matcha powder","kg",0],
+  ["Peanut Butter syrup","kg",3],["Citrus Cola Syrup","kg",0],["Cream Cheese Powder","kg",0],
+  ["Creamer","bungkus",13],["Palm Suiker","kg",0],["Cinnamon powder","botol",0],
+  ["Lemon Juice","botol",2],["Hazelnut Syrup","botol",1],["Apple juice","botol",2],
+  ["Fresh milk","kotak",24],["Diamond UHT milk","liter",0],["Oatmilk","liter",4],
+  ["Glico Almond Milk","liter",7],["Galon 19 liter","pcs",4],
+  ["Cup reguler","pcs",425],["Cup upsize","pcs",250],["Cup 290","pcs",100],["Tutup Cup 290","pcs",100],
+  ["Plastik S","pcs",100],["Plastik M","pcs",200],["Plastik L","pcs",0],
+  ["Plastik es Large","pak",1],["Plastik es Small","pak",0],
+  ["Botol liter","pcs",0],["Kardus 12","pcs",7],["Tray cup 2","pcs",100],["Tray cup 4","pcs",100],
+  ["Thermal paper","pak",0],["Tissue","pak",1],["Trash Bag","pak",0],
+  ["Stiker liter Bergamot & Apple","pcs",50],["Stiker liter Earlgrey Milk Tea","pcs",50],
+  ["Stiker liter Hazel & Lemon","pcs",0],["Stiker liter Kopi Earlgrey (KEG)","pcs",0],
+  ["Stiker liter Kopsus Cinnamon","pcs",50],["Stiker liter Kopsus Earlgrey (SEG)","pcs",0],
+  ["Stiker liter Kopsus Little Contrast","pcs",0],["Stiker liter LC Kick","pcs",0],
+  ["Stiker cup NNUTS","lembar",0],["Stiker cup Glico Almond Free","lembar",0],
+  ["Stiker cup Apple Pie Latte","lembar",0],["Stiker cup Bergamot & Apple","lembar",0],
+  ["Stiker cup Black","lembar",0],["Stiker cup Cappucino","lembar",0],
+  ["Stiker cup Chocolate","lembar",0],["Stiker cup Citrus Cola","lembar",0],
+  ["Stiker cup Earlgrey Milk Tea","lembar",0],["Stiker cup Hazel & Lemon","lembar",0],
+  ["Stiker cup Honey Latte","lembar",126],["Stiker cup Kopi Earlgrey (KEG)","lembar",126],
+  ["Stiker cup Kopsus Brownee","lembar",0],["Stiker cup Kopsus Cinnamon","lembar",126],
+  ["Stiker cup Kopsus Earlgrey (SEG)","lembar",0],["Stiker cup Kopsus Little Contrast","lembar",0],
+  ["Stiker cup Kopsus LC Kick","lembar",0],["Stiker cup Latte","lembar",0],["Stiker cup Matcha","lembar",0],
+  ["Baterai AAA","pak",1],["Cable ties","pak",0],["Caffeto","jar",0],
+  ["Hand sanitizer","kompan",0],["Kartu nama","pcs",300],["Lakban 1 inch","pak",2],
+  ["Lakban Hijau","roll",1],["Sabun cuci piring","kompan",1],["Sabun cuci tangan","kompan",0]
 ];
 
 let state = DATA.map(it => it[2]);
-const DFM_INDEX = DATA.findIndex(it => it[0] === "DFM");
+const DFM_INDEX = DATA.findIndex(it => it[0] === "Fresh milk");
 
 function hitungDFM(){
   const kemarin = parseFloat(document.getElementById('dfmKemarin').value)||0;
@@ -129,15 +135,13 @@ function hitungDFM(){
   const depan = parseFloat(document.getElementById('susuDepan').value)||0;
   const sisa = belakang + depan;
   const outbound = kemarin + masuk - sisa;
-
   document.getElementById('dfmSisa').value = sisa;
   document.getElementById('dfmOutbound').value = outbound;
   state[DFM_INDEX] = outbound > 0 ? outbound : 0;
-
-  render(false);
+  render();
 }
 
-function render(update = true){
+function render(){
   const q = document.getElementById('cari').value.toLowerCase();
   const only = document.getElementById('onlyFilled').checked;
   let rows = '';
@@ -167,14 +171,12 @@ function buildText(){
     const v = state[i] || 0;
     if(v > 0) t += `- ${it[0]} : ${v}\n`;
   });
-
   const belakang = parseFloat(document.getElementById('susuBelakang').value)||0;
   const depan = parseFloat(document.getElementById('susuDepan').value)||0;
   t += `\n*Sisa Susu DFM* \n`;
   t += `* Susu DFM (${belakang} belakang) \n`;
   t += `* Susu DFM ( ${depan} depan)\n`;
   t += `* total : ${belakang+depan}\n`;
-
   const sr = parseFloat(document.getElementById('spoilCupReg').value)||0;
   const su = parseFloat(document.getElementById('spoilCupUp').value)||0;
   t += `\n*Spoil*\n`;
@@ -196,20 +198,20 @@ function kirimWA(){
   window.open('https://wa.me/'+no+'?text='+encodeURIComponent(buildText()),'_blank');
 }
 function salin(){
-  navigator.clipboard.writeText(buildText()).then(()=>alert('Teks WA tersalin!'));
+  navigator.clipboard.writeText(buildText()).then(()=>alert('Teks WA tersalin! Tinggal paste di WA.'));
 }
 function resetAll(){
-  state = DATA.map(()=>0);
-  document.getElementById('dfmKemarin').value = 0;
+  state = DATA.map(it => it[2]);
+  document.getElementById('dfmKemarin').value = 64;
   document.getElementById('dfmMasuk').value = 0;
-  document.getElementById('susuBelakang').value = 0;
-  document.getElementById('susuDepan').value = 0;
+  document.getElementById('susuBelakang').value = 24;
+  document.getElementById('susuDepan').value = 16;
   hitungDFM();
 }
 document.getElementById('tanggal').valueAsDate = new Date();
-document.getElementById('cari').addEventListener('input',()=>render());
-document.getElementById('onlyFilled').addEventListener('change',()=>render());
+document.getElementById('cari').addEventListener('input',render);
+document.getElementById('onlyFilled').addEventListener('change',render);
 hitungDFM();
 </script>
 </body>
-</html>
+ </html>
